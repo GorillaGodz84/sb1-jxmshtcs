@@ -1,0 +1,32 @@
+# Alpha Brand AI - Robots.txt
+# Allow all bots to crawl the site
+
+User-agent: *
+Allow: /
+
+# Disallow sensitive admin areas
+Disallow: /admin
+Disallow: /api/
+Disallow: /.well-known/
+
+# Sitemap location
+Sitemap: https://yourproductiondomain.com/sitemap.xml
+
+# Crawl delay (optional, adjust if needed)
+Crawl-delay: 1
+
+# Block specific bots (uncomment if needed)
+# User-agent: BadBot
+# Disallow: /
+
+# Allow search engines to index assets
+User-agent: *
+Allow: /assets/
+Allow: /*.css
+Allow: /*.js
+Allow: /*.png
+Allow: /*.jpg
+Allow: /*.jpeg
+Allow: /*.gif
+Allow: /*.webp
+Allow: /*.svg

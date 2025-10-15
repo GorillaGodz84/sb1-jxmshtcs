@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayPal Webhook Verification Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+            color: #fff;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: #e10600;
+            font-weight: bold;
+            margin-bottom: 40px;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+        .status-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .status-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        .status-label {
+            font-weight: 600;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .status-value {
+            font-size: 14px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .status-success {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 1px solid #22c55e;
+        }
+        .status-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+        .status-warning {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+            border: 1px solid #fbbf24;
+        }
+        .status-info {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+        button {
+            background: #e10600;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background: #c10500;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(225, 6, 0, 0.4);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .test-results {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .code-block {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 3px solid #e10600;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+        }
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .info-box h3 {
+            color: #3b82f6;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .info-box p {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PayPal Webhook Verification</h1>
+        <p class="subtitle">ALPHA BRAND AI DIAGNOSTICS</p>
+
+        <div class="status-card">
+            <h2 style="margin-bottom: 20px; font-size: 18px;">Webhook Configuration Status</h2>
+
+            <div class="status-item">
+                <span class="status-label">Webhook Endpoint</span>
+                <span class="status-value status-info" id="endpoint-status">Checking...</span>
+            </div>
+
+            <div class="status-item">
+                <span class="status-label">Edge Function</span>
+                <span class="status-value status-info" id="function-status">Checking...</span>
+            </div>
+
+            <div class="status-item">
+                <span class="status-label">CORS Configuration</span>
+                <span class="status-value status-info" id="cors-status">Checking...</span>
+            </div>
+
+            <div class="status-item">
+                <span class="status-label">Secrets Configuration</span>
+                <span class="status-value status-warning" id="secrets-status">Unknown</span>
+            </div>
+
+            <div class="action-buttons">
+                <button onclick="runDiagnostics()" id="test-btn">Run Diagnostics</button>
+                <button onclick="testWebhook()" id="webhook-test-btn">Test Webhook Call</button>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>📋 Configuration Checklist</h3>
+            <p><strong>Step 1:</strong> Configure webhook in PayPal Developer Dashboard</p>
+            <p><strong>Step 2:</strong> Get Webhook ID (format: WH-XXXXX) from PayPal</p>
+            <p><strong>Step 3:</strong> Get Client Secret from your PayPal app</p>
+            <p><strong>Step 4:</strong> Add secrets to Supabase Edge Functions</p>
+            <p style="margin-top: 10px;"><strong>Webhook URL:</strong></p>
+            <div class="code-block">https://lxbsjgjyvwtqlqghjafm.supabase.co/functions/v1/paypal-webhook</div>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const WEBHOOK_URL = 'https://lxbsjgjyvwtqlqghjafm.supabase.co/functions/v1/paypal-webhook';
+
+        async function runDiagnostics() {
+            const btn = document.getElementById('test-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Testing...';
+
+            const results = {
+                endpoint: false,
+                function: false,
+                cors: false
+            };
+
+            // Test 1: Check if endpoint responds
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'OPTIONS',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                results.endpoint = response.ok;
+                document.getElementById('endpoint-status').textContent = response.ok ? 'Active' : 'Error';
+                document.getElementById('endpoint-status').className = `status-value ${response.ok ? 'status-success' : 'status-error'}`;
+
+                // Test 2: Check CORS headers
+                const corsHeader = response.headers.get('Access-Control-Allow-Origin');
+                results.cors = corsHeader === '*';
+                document.getElementById('cors-status').textContent = results.cors ? 'Configured' : 'Missing';
+                document.getElementById('cors-status').className = `status-value ${results.cors ? 'status-success' : 'status-error'}`;
+
+                // Test 3: Function status
+                results.function = response.ok;
+                document.getElementById('function-status').textContent = results.function ? 'Deployed' : 'Not Found';
+                document.getElementById('function-status').className = `status-value ${results.function ? 'status-success' : 'status-error'}`;
+
+            } catch (error) {
+                console.error('Diagnostic error:', error);
+                document.getElementById('endpoint-status').textContent = 'Failed';
+                document.getElementById('endpoint-status').className = 'status-value status-error';
+            }
+
+            // Secrets status (always unknown from client side)
+            document.getElementById('secrets-status').textContent = 'Configure in Supabase';
+            document.getElementById('secrets-status').className = 'status-value status-warning';
+
+            btn.disabled = false;
+            btn.textContent = 'Run Diagnostics';
+
+            showResults(results);
+        }
+
+        async function testWebhook() {
+            const btn = document.getElementById('webhook-test-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Sending Test...';
+
+            try {
+                const testPayload = {
+                    id: 'TEST_' + Date.now(),
+                    event_type: 'PAYMENT.CAPTURE.COMPLETED',
+                    create_time: new Date().toISOString(),
+                    resource_type: 'capture',
+                    resource: {
+                        id: 'TEST_CAPTURE_' + Date.now(),
+                        amount: {
+                            currency_code: 'USD',
+                            value: '29.00'
+                        },
+                        supplementary_data: {
+                            related_ids: {
+                                order_id: 'TEST_ORDER_123'
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'paypal-transmission-id': 'TEST-' + Date.now(),
+                        'paypal-transmission-time': new Date().toISOString(),
+                        'paypal-cert-url': 'https://api.paypal.com/v1/notifications/certs/TEST',
+                        'paypal-auth-algo': 'SHA256withRSA',
+                        'paypal-transmission-sig': 'TEST_SIGNATURE_' + Date.now()
+                    },
+                    body: JSON.stringify(testPayload)
+                });
+
+                const responseText = await response.text();
+                let responseData;
+                try {
+                    responseData = JSON.parse(responseText);
+                } catch {
+                    responseData = responseText;
+                }
+
+                showWebhookTestResults(response.status, responseData);
+
+            } catch (error) {
+                showWebhookTestResults(0, { error: error.message });
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Test Webhook Call';
+        }
+
+        function showResults(results) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="status-card">
+                    <h3 style="margin-bottom: 20px;">Diagnostic Results</h3>
+                    <div class="test-results">
+✅ Endpoint Status: ${results.endpoint ? 'ACTIVE' : 'FAILED'}
+✅ Function Deployed: ${results.function ? 'YES' : 'NO'}
+✅ CORS Configured: ${results.cors ? 'YES' : 'NO'}
+⚠️  Secrets Status: UNKNOWN (Configure in Supabase Dashboard)
+
+${results.endpoint && results.function && results.cors ?
+`✅ All systems operational!
+
+Next Steps:
+1. Add PAYPAL_WEBHOOK_ID secret in Supabase
+2. Add PAYPAL_WEBHOOK_SECRET secret in Supabase
+3. Configure webhook in PayPal Dashboard
+4. Test with PayPal's webhook simulator`
+:
+`❌ Some checks failed. Review configuration.`}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showWebhookTestResults(status, data) {
+            const resultsDiv = document.getElementById('results');
+            const isSuccess = status === 200;
+            const isAuthError = status === 400 && data.error?.includes('signature');
+
+            resultsDiv.innerHTML = `
+                <div class="status-card">
+                    <h3 style="margin-bottom: 20px;">Webhook Test Results</h3>
+                    <div class="test-results">
+HTTP Status: ${status}
+Response: ${JSON.stringify(data, null, 2)}
+
+Interpretation:
+${isSuccess ? '✅ Webhook is processing requests' : ''}
+${isAuthError ? '⚠️  Signature validation failed - Secrets need to be configured in Supabase' : ''}
+${status === 0 ? '❌ Network error - Check if function is deployed' : ''}
+${status === 404 ? '❌ Function not found - Verify deployment' : ''}
+${status === 500 ? '❌ Server error - Check function logs in Supabase' : ''}
+
+${isAuthError ? `
+Action Required:
+1. Go to Supabase Dashboard → Edge Functions → Secrets
+2. Add: PAYPAL_WEBHOOK_ID (from PayPal webhook page)
+3. Add: PAYPAL_WEBHOOK_SECRET (your PayPal Client Secret)
+4. Test again
+` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Auto-run on load
+        window.addEventListener('load', runDiagnostics);
+    </script>
+</body>
+</html>
